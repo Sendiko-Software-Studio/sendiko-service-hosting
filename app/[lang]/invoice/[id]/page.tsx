@@ -1,10 +1,13 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getDictionary, hasLocale } from "../../../../lib/i18n";
 import { InvoiceClient } from "./invoice-client";
 
-export default async function LocalizedInvoicePage({
+async function InvoiceLoader({
   params,
-}: PageProps<"/[lang]/invoice/[id]">) {
+}: {
+  params: Promise<{ lang: string; id: string }>;
+}) {
   const { lang } = await params;
   if (!hasLocale(lang)) {
     notFound();
@@ -12,4 +15,14 @@ export default async function LocalizedInvoicePage({
 
   const dict = getDictionary(lang);
   return <InvoiceClient lang={lang} dict={dict} />;
+}
+
+export default function LocalizedInvoicePage({
+  params,
+}: PageProps<"/[lang]/invoice/[id]">) {
+  return (
+    <Suspense fallback={null}>
+      <InvoiceLoader params={params} />
+    </Suspense>
+  );
 }
