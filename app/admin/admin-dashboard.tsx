@@ -1310,15 +1310,7 @@ export default function AdminPage({ section }: { section: Section }) {
                 <div className="field-grid" style={{ gap: "10px" }}>
                   <span style={{ fontSize: "var(--text-sm)", fontWeight: 600 }}>Line items</span>
                   {invoiceForm.items.map((item, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 64px 96px auto",
-                        gap: "6px",
-                        alignItems: "center",
-                      }}
-                    >
+                    <div key={idx} className="invoice-line-item">
                       <input
                         className="status-select"
                         required
@@ -1333,50 +1325,57 @@ export default function AdminPage({ section }: { section: Section }) {
                           }))
                         }
                       />
-                      <input
-                        className="status-select"
-                        required
-                        type="number"
-                        min="1"
-                        value={item.quantity}
-                        onChange={(e) =>
-                          setInvoiceForm((prev) => ({
-                            ...prev,
-                            items: prev.items.map((entry, i) =>
-                              i === idx ? { ...entry, quantity: Number(e.target.value) } : entry,
-                            ),
-                          }))
-                        }
-                      />
-                      <input
-                        className="status-select"
-                        required
-                        type="number"
-                        min="0"
-                        value={item.unitPrice}
-                        onChange={(e) =>
-                          setInvoiceForm((prev) => ({
-                            ...prev,
-                            items: prev.items.map((entry, i) =>
-                              i === idx ? { ...entry, unitPrice: Number(e.target.value) } : entry,
-                            ),
-                          }))
-                        }
-                      />
-                      {invoiceForm.items.length > 1 && (
-                        <button
-                          type="button"
-                          className="btn-secondary btn-sm"
-                          onClick={() =>
+                      <div className="invoice-line-item-nums">
+                        <input
+                          className="status-select"
+                          required
+                          type="number"
+                          min="1"
+                          placeholder="Qty"
+                          aria-label="Quantity"
+                          value={item.quantity}
+                          onChange={(e) =>
                             setInvoiceForm((prev) => ({
                               ...prev,
-                              items: prev.items.filter((_, i) => i !== idx),
+                              items: prev.items.map((entry, i) =>
+                                i === idx ? { ...entry, quantity: Number(e.target.value) } : entry,
+                              ),
                             }))
                           }
-                        >
-                          ×
-                        </button>
-                      )}
+                        />
+                        <input
+                          className="status-select"
+                          required
+                          type="number"
+                          min="0"
+                          placeholder="Unit price (Rp)"
+                          aria-label="Unit price"
+                          value={item.unitPrice}
+                          onChange={(e) =>
+                            setInvoiceForm((prev) => ({
+                              ...prev,
+                              items: prev.items.map((entry, i) =>
+                                i === idx ? { ...entry, unitPrice: Number(e.target.value) } : entry,
+                              ),
+                            }))
+                          }
+                        />
+                        {invoiceForm.items.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn-secondary btn-sm"
+                            aria-label="Remove item"
+                            onClick={() =>
+                              setInvoiceForm((prev) => ({
+                                ...prev,
+                                items: prev.items.filter((_, i) => i !== idx),
+                              }))
+                            }
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                   <div>
@@ -1429,7 +1428,7 @@ export default function AdminPage({ section }: { section: Section }) {
                 <div>
                   <h2>Invoice queue ({invoices.length})</h2>
                 </div>
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <div className="panel-head-controls">
                   <select
                     className="status-select"
                     value={invoiceStatusFilter}

@@ -1137,6 +1137,8 @@ textarea:focus-visible {
 .field-grid {
   display: grid;
   gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 
 .field-label {
@@ -1145,6 +1147,7 @@ textarea:focus-visible {
   font-size: var(--text-sm);
   font-weight: 600;
   gap: 8px;
+  min-width: 0;
 }
 
 .field-label input:not([type="checkbox"]),
@@ -1157,7 +1160,9 @@ textarea:focus-visible {
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
   font-size: var(--text-body);
+  max-width: 100%;
   min-height: 44px;
+  min-width: 0;
   padding: 8px 14px;
   transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
   width: 100%;
@@ -1610,11 +1615,12 @@ textarea:focus-visible {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
+  min-width: 0;
   padding: 28px;
 }
 
 .panel-head {
-  align-items: flex-end;
+  align-items: center;
   border-bottom: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
@@ -1622,6 +1628,18 @@ textarea:focus-visible {
   justify-content: space-between;
   margin-bottom: 22px;
   padding-bottom: 16px;
+}
+
+.panel-head-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.panel-head-controls .search-input {
+  flex: 1 1 180px;
+  width: 200px;
 }
 
 .panel-head h2 {
@@ -2165,8 +2183,42 @@ textarea:focus-visible {
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
   font-size: var(--text-sm);
-  min-height: 34px;
-  padding: 4px 8px;
+  max-width: 100%;
+  min-height: 38px;
+  min-width: 0;
+  padding: 4px 10px;
+}
+
+.invoice-line-item {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px;
+}
+
+.invoice-line-item input {
+  width: 100%;
+}
+
+.invoice-line-item-nums {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.invoice-line-item-nums input:first-child {
+  flex: 0.7 1 0;
+}
+
+.invoice-line-item-nums input:nth-child(2) {
+  flex: 1.3 1 0;
+}
+
+.invoice-line-item-nums button {
+  flex: 0 0 auto;
 }
 
 /* =========================================================
