@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { DemoKey, Dictionary, Locale, StackCategoryKey } from "../../lib/i18n";
+import { packageSeed, type PackageRecord } from "../../lib/seed-data";
 import { LanguageSwitcher } from "./_components/language-switcher";
 
 type PlanItem = {
@@ -13,46 +14,23 @@ type PlanItem = {
   monthlyK: number;
 };
 
-const catalog: Record<
-  StackCategoryKey,
-  {
-    label: string;
-    plans: PlanItem[];
-  }
-> = {
-  "javascript-api": {
-    label: "JavaScript API",
-    plans: [
-      { id: "javascript-api-1", resource: "512MB RAM / 1GB storage", setupK: 50, monthlyK: 50 },
-      { id: "javascript-api-2", resource: "1GB RAM / 2GB storage", setupK: 50, monthlyK: 100 },
-      { id: "javascript-api-3", resource: "2GB RAM / 4GB storage", setupK: 50, monthlyK: 150 },
-    ],
-  },
-  "laravel-api": {
-    label: "Laravel API",
-    plans: [
-      { id: "laravel-api-1", resource: "512MB RAM / 1GB storage", setupK: 65, monthlyK: 50 },
-      { id: "laravel-api-2", resource: "1GB RAM / 2GB storage", setupK: 65, monthlyK: 100 },
-      { id: "laravel-api-3", resource: "2GB RAM / 4GB storage", setupK: 65, monthlyK: 150 },
-    ],
-  },
-  "javascript-website": {
-    label: "JavaScript Website",
-    plans: [
-      { id: "javascript-website-1", resource: "512MB RAM / 1GB storage", setupK: 50, monthlyK: 50 },
-      { id: "javascript-website-2", resource: "1GB RAM / 2GB storage", setupK: 50, monthlyK: 100 },
-      { id: "javascript-website-3", resource: "2GB RAM / 4GB storage", setupK: 50, monthlyK: 150 },
-    ],
-  },
-  "laravel-website": {
-    label: "Laravel Website",
-    plans: [
-      { id: "laravel-website-1", resource: "512MB RAM / 1GB storage", setupK: 65, monthlyK: 50 },
-      { id: "laravel-website-2", resource: "1GB RAM / 2GB storage", setupK: 65, monthlyK: 100 },
-      { id: "laravel-website-3", resource: "2GB RAM / 4GB storage", setupK: 65, monthlyK: 150 },
-    ],
-  },
+type CatalogGroup = {
+  key: string;
+  label: string;
+  description: string;
+  plans: PlanItem[];
 };
+
+const preferredCategoryOrder: StackCategoryKey[] = [
+  "javascript-api",
+  "laravel-api",
+  "javascript-website",
+  "laravel-website",
+];
+
+function toCategoryKey(name: string) {
+  return name.toLowerCase().trim().replace(/\s+/g, "-");
+}
 
 const deploymentDemoSpecs = {
   nextjs: {
@@ -97,17 +75,98 @@ function formatK(valueK: number) {
   return `Rp ${new Intl.NumberFormat("id-ID").format(valueK * 1000)}`;
 }
 
-export function HomeClient({ lang, dict }: { lang: Locale; dict: Dictionary }) {
+export function HomeClient({
+  lang,
+  dict,
+  initialPackages,
+}: {
+  lang: Locale;
+  dict: Dictionary;
+  initialPackages?: PackageRecord[];
+}) {
   const { home, common } = dict;
+  const [packages, setPackages] = useState<PackageRecord[]>(
+    initialPackages && initialPackages.length > 0 ? initialPackages : packageSeed,
+  );
   const [demoStack, setDemoStack] = useState<DemoKey>("nextjs");
-  const [selectedCategory, setSelectedCategory] = useState<StackCategoryKey>("javascript-api");
+  const [selectedCategory, setSelectedCategory] = useState<string>("javascript-api");
   const [months, setMonths] = useState<number>(1);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+    async function loadPackages() {
+      try {
+        const response = await fetch("/api/packages", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!cancelled && Array.isArray(data) && data.length > 0) {
+          setPackages(data);
+        }
+      } catch (err) {
+        console.error("Failed to load packages:", err);
+      }
+    }
+    loadPackages();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const catalogGroups = useMemo(() => {
+    const grouped = new Map<string, CatalogGroup>();
+
+    for (const pkg of packages) {
+      if (!pkg.active) continue;
+      const key = toCategoryKey(pkg.name);
+      const existing = grouped.get(key);
+      const plan: PlanItem = {
+        id: pkg.id,
+        resource: pkg.resource,
+        setupK: pkg.setupPrice,
+        monthlyK: pkg.monthlyPrice,
+      };
+
+      if (existing) {
+        existing.plans.push(plan);
+      } else {
+        const knownDesc =
+          key in home.categoryDescriptions
+            ? home.categoryDescriptions[key as StackCategoryKey]
+            : `${pkg.stack} · ${pkg.category}`;
+        grouped.set(key, {
+          key,
+          label: pkg.name,
+          description: knownDesc,
+          plans: [plan],
+        });
+      }
+    }
+
+    const ordered: CatalogGroup[] = [];
+    for (const key of preferredCategoryOrder) {
+      const group = grouped.get(key);
+      if (group) {
+        ordered.push(group);
+        grouped.delete(key);
+      }
+    }
+    for (const group of grouped.values()) {
+      ordered.push(group);
+    }
+
+    for (const group of ordered) {
+      group.plans.sort((a, b) => a.monthlyK - b.monthlyK);
+    }
+
+    return ordered;
+  }, [packages, home.categoryDescriptions]);
+
   const activeDemoSpec = deploymentDemoSpecs[demoStack];
   const activeDemoText = home.demos[demoStack];
-  const activeCatalog = catalog[selectedCategory];
+  const activeCatalog =
+    catalogGroups.find((group) => group.key === selectedCategory) ?? catalogGroups[0];
   const whatsAppUrl = `https://wa.me/6285171119432?text=${encodeURIComponent(common.whatsAppDefaultMessage)}`;
 
   useEffect(() => {
@@ -346,15 +405,15 @@ export function HomeClient({ lang, dict }: { lang: Locale; dict: Dictionary }) {
 
             <div className="pricing-controls">
               <div className="segmented" role="tablist" aria-label={home.chooseCategoryAriaLabel}>
-                {(Object.keys(catalog) as StackCategoryKey[]).map((key) => (
+                {catalogGroups.map((group) => (
                   <button
-                    key={key}
+                    key={group.key}
                     type="button"
                     role="tab"
-                    aria-selected={selectedCategory === key}
-                    onClick={() => setSelectedCategory(key)}
+                    aria-selected={activeCatalog?.key === group.key}
+                    onClick={() => setSelectedCategory(group.key)}
                   >
-                    {catalog[key].label}
+                    {group.label}
                   </button>
                 ))}
               </div>
@@ -379,8 +438,8 @@ export function HomeClient({ lang, dict }: { lang: Locale; dict: Dictionary }) {
 
             <div className="pricing-sheet">
               <div className="pricing-sheet-head">
-                <h3>{activeCatalog.label}</h3>
-                <p>{home.categoryDescriptions[selectedCategory]}</p>
+                <h3>{activeCatalog?.label ?? ""}</h3>
+                <p>{activeCatalog?.description ?? ""}</p>
               </div>
 
               <div className="spec-table-wrap">
@@ -398,7 +457,7 @@ export function HomeClient({ lang, dict }: { lang: Locale; dict: Dictionary }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {activeCatalog.plans.map((plan) => {
+                    {(activeCatalog?.plans ?? []).map((plan) => {
                       const totalK = plan.setupK + plan.monthlyK * months + 25;
                       return (
                         <tr key={plan.id}>
