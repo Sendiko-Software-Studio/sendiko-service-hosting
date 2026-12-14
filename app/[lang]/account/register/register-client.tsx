@@ -3,16 +3,17 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLanguage } from "../../../lib/use-language";
+import type { Dictionary, Locale } from "../../../../lib/i18n";
+import { LanguageSwitcher } from "../../_components/language-switcher";
 
-export default function CustomerRegisterPage() {
+export function RegisterClient({ lang, dict }: { lang: Locale; dict: Dictionary }) {
+  const { register, common } = dict;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { isId, setLanguage: switchLanguage } = useLanguage();
   const router = useRouter();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -20,18 +21,12 @@ export default function CustomerRegisterPage() {
     setError("");
 
     if (password.length < 6) {
-      setError(
-        isId
-          ? "Kata sandi minimal harus 6 karakter."
-          : "Password must be at least 6 characters.",
-      );
+      setError(register.passwordTooShort);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError(
-        isId ? "Konfirmasi kata sandi tidak cocok." : "Passwords do not match.",
-      );
+      setError(register.passwordMismatch);
       return;
     }
 
@@ -47,22 +42,15 @@ export default function CustomerRegisterPage() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setError(
-          data.error ||
-            (isId ? "Tidak dapat membuat akun." : "Unable to create account."),
-        );
+        setError(data.error || register.createFailed);
         return;
       }
 
-      router.push("/account");
+      router.push(`/${lang}/account`);
       router.refresh();
     } catch (requestError) {
       console.error(requestError);
-      setError(
-        isId
-          ? "Tidak dapat terhubung ke server. Silakan coba lagi."
-          : "Unable to reach the server. Please try again.",
-      );
+      setError(register.networkError);
     } finally {
       setIsLoading(false);
     }
@@ -72,36 +60,21 @@ export default function CustomerRegisterPage() {
     <main className="auth-shell blueprint-grid">
       <section className="auth-card">
         <div className="auth-top">
-          <Link className="brand" href="/">
+          <Link className="brand" href={`/${lang}`}>
             <span className="brand-mark" aria-hidden="true">
               <span className="brand-mark-dot" />
             </span>
             <span>Sendiko Hosting</span>
           </Link>
-          <div
-            className="segmented segmented-compact"
-            role="group"
-            aria-label={isId ? "Pilih bahasa" : "Choose language"}
-          >
-            <button type="button" aria-pressed={isId} onClick={() => switchLanguage("id")}>
-              ID
-            </button>
-            <button type="button" aria-pressed={!isId} onClick={() => switchLanguage("en")}>
-              EN
-            </button>
-          </div>
+          <LanguageSwitcher lang={lang} ariaLabel={common.chooseLanguage} />
         </div>
 
-        <h1>{isId ? "Buat akun baru" : "Create account"}</h1>
-        <p className="auth-copy">
-          {isId
-            ? "Daftar sekali untuk melacak pesanan hosting dan mengakses invoice project kamu."
-            : "Register once to track hosting orders and access your project invoices."}
-        </p>
+        <h1>{register.title}</h1>
+        <p className="auth-copy">{register.copy}</p>
 
         <form className="field-grid" onSubmit={submit}>
           <label className="field-label">
-            {isId ? "Nama lengkap" : "Full name"}
+            {register.fullNameLabel}
             <input
               autoComplete="name"
               placeholder="Ahmad Fauzi"
@@ -111,7 +84,7 @@ export default function CustomerRegisterPage() {
             />
           </label>
           <label className="field-label">
-            {isId ? "Alamat email" : "Email address"}
+            {register.emailLabel}
             <input
               autoComplete="email"
               placeholder="you@student.ac.id"
@@ -122,10 +95,10 @@ export default function CustomerRegisterPage() {
             />
           </label>
           <label className="field-label">
-            {isId ? "Kata sandi" : "Password"}
+            {register.passwordLabel}
             <input
               autoComplete="new-password"
-              placeholder={isId ? "Minimal 6 karakter" : "Minimum 6 characters"}
+              placeholder={register.passwordPlaceholder}
               required
               type="password"
               value={password}
@@ -133,10 +106,10 @@ export default function CustomerRegisterPage() {
             />
           </label>
           <label className="field-label">
-            {isId ? "Konfirmasi kata sandi" : "Confirm password"}
+            {register.confirmPasswordLabel}
             <input
               autoComplete="new-password"
-              placeholder={isId ? "Ulangi kata sandi" : "Repeat your password"}
+              placeholder={register.confirmPasswordPlaceholder}
               required
               type="password"
               value={confirmPassword}
@@ -151,23 +124,17 @@ export default function CustomerRegisterPage() {
           )}
 
           <button className="btn-primary" disabled={isLoading} type="submit" style={{ width: "100%" }}>
-            {isLoading
-              ? isId
-                ? "Membuat akun..."
-                : "Creating account..."
-              : isId
-                ? "Buat akun"
-                : "Create account"}{" "}
+            {isLoading ? register.creatingAccount : register.submitButton}{" "}
             <span aria-hidden="true">↗</span>
           </button>
         </form>
 
         <div className="auth-footer">
-          <Link href="/account/login" className="inline-link">
-            {isId ? "Sudah punya akun? Masuk" : "Already have an account? Sign in"}
+          <Link href={`/${lang}/account/login`} className="inline-link">
+            {register.alreadyHaveAccount}
           </Link>
-          <Link href="/" style={{ color: "var(--muted)" }}>
-            {isId ? "Kembali ke beranda" : "Back to home"}
+          <Link href={`/${lang}`} style={{ color: "var(--muted)" }}>
+            {common.backToHome}
           </Link>
         </div>
       </section>

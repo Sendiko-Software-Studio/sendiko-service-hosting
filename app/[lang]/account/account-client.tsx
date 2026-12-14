@@ -3,7 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLanguage } from "../../lib/use-language";
+import type { Dictionary, Locale } from "../../../lib/i18n";
+import { LanguageSwitcher } from "../_components/language-switcher";
 
 type CustomerData = {
   id: string;
@@ -66,7 +67,8 @@ function formatIDR(amount: number) {
   return `Rp ${new Intl.NumberFormat("id-ID").format(amount)}`;
 }
 
-export default function AccountPage() {
+export function AccountClient({ lang, dict }: { lang: Locale; dict: Dictionary }) {
+  const { account, common } = dict;
   const router = useRouter();
 
   const [customer, setCustomer] = useState<CustomerData | null>(null);
@@ -74,8 +76,6 @@ export default function AccountPage() {
   const [orders, setOrders] = useState<OrderData[]>([]);
   const [invoices, setInvoices] = useState<InvoiceSummary[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const { isId, setLanguage: switchLanguage } = useLanguage();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -95,7 +95,7 @@ export default function AccountPage() {
       try {
         const response = await fetch("/api/account");
         if (response.status === 401) {
-          router.push("/account/login");
+          router.push(`/${lang}/account/login`);
           return;
         }
         if (!response.ok) {
@@ -115,7 +115,7 @@ export default function AccountPage() {
       }
     }
     loadAccount();
-  }, [router]);
+  }, [lang, router]);
 
   async function handleUpdateProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -133,29 +133,18 @@ export default function AccountPage() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setProfileError(
-          data.error ||
-            (isId ? "Gagal memperbarui profil." : "Failed to update profile."),
-        );
+        setProfileError(data.error || account.profileFailed);
         return;
       }
 
       setCustomer((prev) =>
         prev ? { ...prev, name: data.customer.name, email: data.customer.email } : null,
       );
-      setProfileSuccess(
-        isId
-          ? "Profil akun berhasil diperbarui."
-          : "Account profile updated successfully.",
-      );
+      setProfileSuccess(account.profileUpdated);
       setTimeout(() => setProfileSuccess(""), 4000);
     } catch (error) {
       console.error(error);
-      setProfileError(
-        isId
-          ? "Terjadi kesalahan jaringan. Silakan coba lagi."
-          : "Network error. Please try again.",
-      );
+      setProfileError(account.networkError);
     } finally {
       setProfileLoading(false);
     }
@@ -167,18 +156,12 @@ export default function AccountPage() {
     setPasswordSuccess("");
 
     if (newPassword.length < 6) {
-      setPasswordError(
-        isId
-          ? "Kata sandi baru minimal harus 6 karakter."
-          : "New password must be at least 6 characters.",
-      );
+      setPasswordError(account.passwordTooShort);
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordError(
-        isId ? "Konfirmasi kata sandi baru tidak cocok." : "New passwords do not match.",
-      );
+      setPasswordError(account.passwordMismatch);
       return;
     }
 
@@ -197,27 +180,18 @@ export default function AccountPage() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setPasswordError(
-          data.error ||
-            (isId ? "Gagal mengubah kata sandi." : "Failed to change password."),
-        );
+        setPasswordError(data.error || account.passwordFailed);
         return;
       }
 
-      setPasswordSuccess(
-        isId ? "Kata sandi berhasil diperbarui." : "Password updated successfully.",
-      );
+      setPasswordSuccess(account.passwordUpdated);
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setTimeout(() => setPasswordSuccess(""), 4000);
     } catch (error) {
       console.error(error);
-      setPasswordError(
-        isId
-          ? "Terjadi kesalahan jaringan. Silakan coba lagi."
-          : "Network error. Please try again.",
-      );
+      setPasswordError(account.networkError);
     } finally {
       setPasswordLoading(false);
     }
@@ -229,7 +203,7 @@ export default function AccountPage() {
     } catch (error) {
       console.error(error);
     } finally {
-      router.push("/account/login");
+      router.push(`/${lang}/account/login`);
       router.refresh();
     }
   }
@@ -237,9 +211,7 @@ export default function AccountPage() {
   if (loading) {
     return (
       <div className="app-shell" style={{ justifyContent: "center", alignItems: "center" }}>
-        <p style={{ color: "var(--muted)" }}>
-          {isId ? "Memuat akun customer..." : "Loading customer account..."}
-        </p>
+        <p style={{ color: "var(--muted)" }}>{account.loading}</p>
       </div>
     );
   }
@@ -257,7 +229,7 @@ export default function AccountPage() {
     <div className="app-shell paper-grid">
       <header className="app-topbar">
         <div className="app-topbar-inner">
-          <Link className="brand brand-on-cobalt" href="/">
+          <Link className="brand brand-on-cobalt" href={`/${lang}`}>
             <span className="brand-mark" aria-hidden="true">
               <span className="brand-mark-dot" />
             </span>
@@ -265,26 +237,15 @@ export default function AccountPage() {
           </Link>
 
           <div className="app-topbar-actions">
-            <div
-              className="segmented segmented-on-cobalt segmented-compact"
-              role="group"
-              aria-label={isId ? "Pilih bahasa" : "Choose language"}
-            >
-              <button type="button" aria-pressed={isId} onClick={() => switchLanguage("id")}>
-                ID
-              </button>
-              <button type="button" aria-pressed={!isId} onClick={() => switchLanguage("en")}>
-                EN
-              </button>
-            </div>
-            <Link href="/" className="topbar-link">
-              {isId ? "Beranda" : "Home"}
+            <LanguageSwitcher lang={lang} ariaLabel={common.chooseLanguage} onCobalt />
+            <Link href={`/${lang}`} className="topbar-link">
+              {common.home}
             </Link>
             <span className="topbar-avatar" aria-hidden="true">
               {initials}
             </span>
             <button onClick={handleLogout} className="topbar-signout" type="button">
-              {isId ? "Keluar" : "Sign out"}
+              {common.signOut}
             </button>
           </div>
         </div>
@@ -293,14 +254,14 @@ export default function AccountPage() {
       <main className="account-main">
         <section className="account-header">
           <div>
-            <h1>{customer?.name || (isId ? "Akun customer" : "Customer account")}</h1>
+            <h1>{customer?.name || account.fallbackTitle}</h1>
             <div className="account-meta tabular">
               <span>{customer?.email}</span>
               {customer?.createdAt && (
                 <span>
-                  {isId ? "Terdaftar " : "Member since "}
+                  {account.memberSince}
                   {new Date(customer.createdAt).toLocaleDateString(
-                    isId ? "id-ID" : "en-US",
+                    lang === "id" ? "id-ID" : "en-US",
                     { year: "numeric", month: "short", day: "numeric" },
                   )}
                 </span>
@@ -308,9 +269,8 @@ export default function AccountPage() {
             </div>
           </div>
 
-          <Link href="/order" className="btn-primary btn-sm">
-            {isId ? "Pesan hosting baru" : "Order new project"}{" "}
-            <span aria-hidden="true">↗</span>
+          <Link href={`/${lang}/order`} className="btn-primary btn-sm">
+            {account.orderNewProject} <span aria-hidden="true">↗</span>
           </Link>
         </section>
 
@@ -318,12 +278,8 @@ export default function AccountPage() {
         <section className="panel-sheet">
           <div className="panel-head">
             <div>
-              <h2>{isId ? "Project dan deployment aktif" : "Projects and deployments"}</h2>
-              <p>
-                {isId
-                  ? "Lingkungan hosting yang terhubung ke akun kamu."
-                  : "Active and past hosting environments linked to your account."}
-              </p>
+              <h2>{account.projectsTitle}</h2>
+              <p>{account.projectsDesc}</p>
             </div>
           </div>
 
@@ -339,18 +295,18 @@ export default function AccountPage() {
                   </div>
                   <div className="ledger-row-meta tabular">
                     <span>
-                      {isId ? "Klien: " : "Client: "}
+                      {account.clientLabel}
                       {proj.name}
                     </span>
                     {proj.package && (
                       <>
                         <span>
-                          {isId ? "Paket: " : "Package: "}
+                          {account.packageLabel}
                           {proj.package.name}
                         </span>
                         <span>{proj.package.resource}</span>
                         <strong>
-                          Rp {proj.package.monthlyPrice}K{isId ? "/bulan" : "/month"}
+                          Rp {proj.package.monthlyPrice}K{account.perMonth}
                         </strong>
                       </>
                     )}
@@ -358,9 +314,9 @@ export default function AccountPage() {
                   {proj.billings && proj.billings.length > 0 && (
                     <div className="ledger-row-meta tabular">
                       <span>
-                        {isId ? "Pembayaran terakhir: " : "Latest payment: "}
+                        {account.latestPayment}
                         {formatIDR(proj.billings[0].amount)} ({proj.billings[0].paymentMethod}){" "}
-                        {isId ? "pada " : "on "}
+                        {account.onDate}
                         {proj.billings[0].date.slice(0, 10)}
                       </span>
                     </div>
@@ -370,20 +326,15 @@ export default function AccountPage() {
             </div>
           ) : (
             <div className="empty-block">
-              <h3>{isId ? "Belum ada deployment aktif" : "No active deployments yet"}</h3>
-              <p>
-                {isId
-                  ? "Punya repo GitHub yang siap ditayangkan untuk presentasi atau tugas kuliah? Mulai pesanan baru atau tanyakan lewat WhatsApp."
-                  : "Have a repository ready for your class demo or final project? Place a new order or ask directly on WhatsApp."}
-              </p>
+              <h3>{account.noProjectsTitle}</h3>
+              <p>{account.noProjectsDesc}</p>
               <a
                 className="btn-secondary btn-sm"
                 href="https://wa.me/6285171119432?text=Halo%20Kak%20Sendiko%2C%20saya%20sudah%20buat%20akun%20customer%20dan%20ingin%20hosting%20project."
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {isId ? "Tanya via WhatsApp" : "Ask via WhatsApp"}{" "}
-                <span aria-hidden="true">↗</span>
+                {account.askWhatsApp} <span aria-hidden="true">↗</span>
               </a>
             </div>
           )}
@@ -393,15 +344,11 @@ export default function AccountPage() {
         <section className="panel-sheet">
           <div className="panel-head">
             <div>
-              <h2>{isId ? "Riwayat pesanan hosting" : "Hosting orders"}</h2>
-              <p>
-                {isId
-                  ? "Pesanan yang dibuat melalui akunmu beserta status pembayarannya."
-                  : "Orders placed through your account and their current status."}
-              </p>
+              <h2>{account.ordersTitle}</h2>
+              <p>{account.ordersDesc}</p>
             </div>
-            <Link href="/order" className="btn-secondary btn-sm">
-              {isId ? "Buat pesanan baru" : "Place new order"} ↗
+            <Link href={`/${lang}/order`} className="btn-secondary btn-sm">
+              {account.placeNewOrder} ↗
             </Link>
           </div>
 
@@ -416,7 +363,7 @@ export default function AccountPage() {
                         className="tabular"
                         style={{ color: "var(--muted)", fontSize: "var(--text-sm)" }}
                       >
-                        {isId ? "ID Pesanan: " : "Order ID: "}
+                        {account.orderIdLabel}
                         {ord.id}
                       </span>
                     </div>
@@ -432,7 +379,7 @@ export default function AccountPage() {
                     )}
                     <span>
                       {ord.durationMonths}{" "}
-                      {isId ? "bulan" : ord.durationMonths === 1 ? "month" : "months"}
+                      {ord.durationMonths === 1 ? common.monthSingular : common.monthPlural}
                     </span>
                     <span>{ord.paymentMethod}</span>
                     <strong>{formatIDR(ord.totalAmount)}</strong>
@@ -446,10 +393,10 @@ export default function AccountPage() {
                         {ord.invoice.invoiceNumber} ({ord.invoice.status})
                       </span>
                       <Link
-                        href={`/invoice/${ord.invoice.id}?token=${ord.invoice.shareToken}`}
+                        href={`/${lang}/invoice/${ord.invoice.id}?token=${ord.invoice.shareToken}`}
                         className="table-action-link"
                       >
-                        {isId ? "Buka invoice ↗" : "Open invoice ↗"}
+                        {account.openInvoice}
                       </Link>
                     </div>
                   )}
@@ -458,14 +405,10 @@ export default function AccountPage() {
             </div>
           ) : (
             <div className="empty-block">
-              <h3>{isId ? "Belum ada riwayat pesanan" : "No order history yet"}</h3>
-              <p>
-                {isId
-                  ? "Pesanan hosting yang kamu buat akan muncul di sini lengkap dengan nomor invoice."
-                  : "Hosting orders you submit will appear here along with their generated invoices."}
-              </p>
-              <Link href="/order" className="btn-secondary btn-sm">
-                {isId ? "Pesan hosting sekarang" : "Order hosting now"} ↗
+              <h3>{account.noOrdersTitle}</h3>
+              <p>{account.noOrdersDesc}</p>
+              <Link href={`/${lang}/order`} className="btn-secondary btn-sm">
+                {account.orderNow} ↗
               </Link>
             </div>
           )}
@@ -475,12 +418,8 @@ export default function AccountPage() {
         <section className="panel-sheet">
           <div className="panel-head">
             <div>
-              <h2>{isId ? "Daftar invoice" : "Invoices"}</h2>
-              <p>
-                {isId
-                  ? "Buka, cetak, atau simpan PDF untuk semua tagihan hosting kamu."
-                  : "View, print, or save PDF copies of your hosting invoices."}
-              </p>
+              <h2>{account.invoicesTitle}</h2>
+              <p>{account.invoicesDesc}</p>
             </div>
           </div>
 
@@ -502,20 +441,20 @@ export default function AccountPage() {
                   <div className="ledger-row-top">
                     <div className="ledger-row-meta tabular">
                       <span>
-                        {isId ? "Terbit: " : "Issued: "}
+                        {account.issuedLabel}
                         {inv.issueDate.slice(0, 10)}
                       </span>
                       <span>
-                        {isId ? "Jatuh tempo: " : "Due: "}
+                        {account.dueLabel}
                         {inv.dueDate.slice(0, 10)}
                       </span>
                       <strong>{formatIDR(inv.totalAmount)}</strong>
                     </div>
                     <Link
-                      href={`/invoice/${inv.id}?token=${inv.shareToken}`}
+                      href={`/${lang}/invoice/${inv.id}?token=${inv.shareToken}`}
                       className="table-action-link"
                     >
-                      {isId ? "Buka atau cetak ↗" : "Open or print ↗"}
+                      {account.openOrPrint}
                     </Link>
                   </div>
                 </div>
@@ -523,12 +462,8 @@ export default function AccountPage() {
             </div>
           ) : (
             <div className="empty-block">
-              <h3>{isId ? "Belum ada invoice" : "No invoices yet"}</h3>
-              <p>
-                {isId
-                  ? "Invoice dibuat otomatis setiap kali kamu memesan paket hosting."
-                  : "Invoices are created automatically whenever you place a hosting order."}
-              </p>
+              <h3>{account.noInvoicesTitle}</h3>
+              <p>{account.noInvoicesDesc}</p>
             </div>
           )}
         </section>
@@ -538,12 +473,8 @@ export default function AccountPage() {
           <div className="panel-sheet">
             <div className="panel-head">
               <div>
-                <h2>{isId ? "Informasi pribadi" : "Personal information"}</h2>
-                <p>
-                  {isId
-                    ? "Perbarui nama tampilan dan alamat email kontak akunmu."
-                    : "Update your display name and contact email address."}
-                </p>
+                <h2>{account.personalInfoTitle}</h2>
+                <p>{account.personalInfoDesc}</p>
               </div>
             </div>
 
@@ -560,39 +491,29 @@ export default function AccountPage() {
 
             <form className="field-grid" onSubmit={handleUpdateProfile}>
               <label className="field-label">
-                {isId ? "Nama lengkap" : "Full name"}
+                {account.fullNameLabel}
                 <input
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={isId ? "Nama lengkapmu" : "Your full name"}
+                  placeholder={account.fullNamePlaceholder}
                 />
               </label>
 
               <label className="field-label">
-                {isId ? "Alamat email" : "Email address"}
+                {account.emailLabel}
                 <input
                   required
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={isId ? "Alamat email kontakmu" : "Your contact email"}
+                  placeholder={account.emailPlaceholder}
                 />
               </label>
 
               <div>
-                <button
-                  className="btn-cobalt btn-sm"
-                  disabled={profileLoading}
-                  type="submit"
-                >
-                  {profileLoading
-                    ? isId
-                      ? "Menyimpan..."
-                      : "Saving..."
-                    : isId
-                      ? "Simpan perubahan"
-                      : "Save changes"}
+                <button className="btn-cobalt btn-sm" disabled={profileLoading} type="submit">
+                  {profileLoading ? account.savingProfile : account.saveChanges}
                 </button>
               </div>
             </form>
@@ -601,12 +522,8 @@ export default function AccountPage() {
           <div className="panel-sheet">
             <div className="panel-head">
               <div>
-                <h2>{isId ? "Keamanan kata sandi" : "Password security"}</h2>
-                <p>
-                  {isId
-                    ? "Ubah kata sandi akun untuk menjaga keamanan akses."
-                    : "Change your account password to keep credentials secure."}
-                </p>
+                <h2>{account.passwordTitle}</h2>
+                <p>{account.passwordDesc}</p>
               </div>
             </div>
 
@@ -623,51 +540,41 @@ export default function AccountPage() {
 
             <form className="field-grid" onSubmit={handleUpdatePassword}>
               <label className="field-label">
-                {isId ? "Kata sandi saat ini" : "Current password"}
+                {account.currentPasswordLabel}
                 <input
                   required
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder={isId ? "Masukkan kata sandi saat ini" : "Enter current password"}
+                  placeholder={account.currentPasswordPlaceholder}
                 />
               </label>
 
               <label className="field-label">
-                {isId ? "Kata sandi baru" : "New password"}
+                {account.newPasswordLabel}
                 <input
                   required
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={isId ? "Minimal 6 karakter" : "Minimum 6 characters"}
+                  placeholder={account.newPasswordPlaceholder}
                 />
               </label>
 
               <label className="field-label">
-                {isId ? "Konfirmasi kata sandi baru" : "Confirm new password"}
+                {account.confirmPasswordLabel}
                 <input
                   required
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder={isId ? "Ulangi kata sandi baru" : "Repeat new password"}
+                  placeholder={account.confirmPasswordPlaceholder}
                 />
               </label>
 
               <div>
-                <button
-                  className="btn-cobalt btn-sm"
-                  disabled={passwordLoading}
-                  type="submit"
-                >
-                  {passwordLoading
-                    ? isId
-                      ? "Memperbarui..."
-                      : "Updating..."
-                    : isId
-                      ? "Perbarui kata sandi"
-                      : "Update password"}
+                <button className="btn-cobalt btn-sm" disabled={passwordLoading} type="submit">
+                  {passwordLoading ? account.updatingPassword : account.updatePassword}
                 </button>
               </div>
             </form>

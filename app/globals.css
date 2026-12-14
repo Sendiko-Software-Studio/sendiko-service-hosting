@@ -183,7 +183,8 @@ h3 {
   padding: 3px;
 }
 
-.segmented button {
+.segmented button,
+.segmented a {
   background: transparent;
   border: 0;
   border-radius: 4px;
@@ -193,17 +194,20 @@ h3 {
   font-size: var(--text-sm);
   font-weight: 500;
   padding: 6px 12px;
+  text-decoration: none;
   transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
   white-space: nowrap;
 }
 
-.segmented button:hover {
+.segmented button:hover,
+.segmented a:hover {
   color: var(--ink);
 }
 
 .segmented button[aria-pressed="true"],
 .segmented button[aria-selected="true"],
-.segmented button.active {
+.segmented button.active,
+.segmented a[aria-current="page"] {
   background: var(--cobalt);
   color: var(--cobalt-ink);
 }
@@ -213,22 +217,26 @@ h3 {
   border-color: var(--line-cobalt);
 }
 
-.segmented-on-cobalt button {
+.segmented-on-cobalt button,
+.segmented-on-cobalt a {
   color: var(--cobalt-muted);
 }
 
-.segmented-on-cobalt button:hover {
+.segmented-on-cobalt button:hover,
+.segmented-on-cobalt a:hover {
   color: var(--cobalt-ink);
 }
 
 .segmented-on-cobalt button[aria-pressed="true"],
 .segmented-on-cobalt button[aria-selected="true"],
-.segmented-on-cobalt button.active {
+.segmented-on-cobalt button.active,
+.segmented-on-cobalt a[aria-current="page"] {
   background: var(--surface);
   color: var(--cobalt);
 }
 
-.segmented-compact button {
+.segmented-compact button,
+.segmented-compact a {
   padding: 4px 10px;
 }
 
