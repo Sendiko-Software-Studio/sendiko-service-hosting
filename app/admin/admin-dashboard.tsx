@@ -155,6 +155,7 @@ export default function AdminPage({ section }: { section: Section }) {
   const [clientSearch, setClientSearch] = useState("");
   const [expenseSearch, setExpenseSearch] = useState("");
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<string>("All");
+  const [currentMonth, setCurrentMonth] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [invoiceSearch, setInvoiceSearch] = useState("");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState<string>("All");
@@ -223,6 +224,7 @@ export default function AdminPage({ section }: { section: Section }) {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      setCurrentMonth(new Date().toISOString().slice(0, 7));
       void loadData().catch((error: unknown) => {
         console.error(error);
         showNotice("Database unavailable, showing local seed data.");
@@ -275,13 +277,12 @@ export default function AdminPage({ section }: { section: Section }) {
   );
 
   const expenseStats = useMemo(() => {
-    const currentMonth = new Date().toISOString().slice(0, 7);
     let total = 0;
     let thisMonth = 0;
     let recurringTotal = 0;
     for (const item of expenses) {
       total += item.amount;
-      if (item.date.startsWith(currentMonth)) {
+      if (currentMonth && item.date.startsWith(currentMonth)) {
         thisMonth += item.amount;
       }
       if (item.recurring) {
@@ -289,7 +290,7 @@ export default function AdminPage({ section }: { section: Section }) {
       }
     }
     return { total, thisMonth, recurringTotal };
-  }, [expenses]);
+  }, [expenses, currentMonth]);
 
   const visibleOrders = useMemo(
     () =>
