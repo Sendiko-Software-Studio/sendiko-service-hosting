@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCustomerSessionId } from "../../../lib/customer-auth";
 import { createOrder, findCustomerById } from "../../../lib/customer-service";
+import { notifyNewOrder } from "../../../lib/notify";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -64,6 +65,8 @@ export async function POST(request: Request) {
       notes: body.notes,
       customerId: customer?.id,
     });
+
+    await notifyNewOrder(result);
 
     return NextResponse.json({
       ok: true,

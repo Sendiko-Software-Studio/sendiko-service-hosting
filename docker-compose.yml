@@ -24,6 +24,8 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-this-password}
       AUTH_SECRET: ${AUTH_SECRET:-change-this-session-secret}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
     depends_on:
       db:
         condition: service_healthy
@@ -51,6 +53,8 @@ services:
       ADMIN_USERNAME: ${STG_ADMIN_USERNAME:-${ADMIN_USERNAME:-admin}}
       ADMIN_PASSWORD: ${STG_ADMIN_PASSWORD:-${ADMIN_PASSWORD:-change-this-password}}
       AUTH_SECRET: ${STG_AUTH_SECRET:-${AUTH_SECRET:-change-this-session-secret}}
+      TELEGRAM_BOT_TOKEN: ${STG_TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${STG_TELEGRAM_CHAT_ID:-}
     depends_on:
       db:
         condition: service_healthy
