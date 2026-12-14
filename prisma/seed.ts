@@ -23,8 +23,13 @@ async function main() {
     });
   }
 
-  for (const item of packageSeed) {
-    await prisma.package.upsert({ where: { id: item.id }, update: item, create: item });
+  const existingPackages = await prisma.package.count();
+  let seededPackages = 0;
+  if (existingPackages === 0) {
+    for (const item of packageSeed) {
+      await prisma.package.create({ data: item });
+    }
+    seededPackages = packageSeed.length;
   }
 
   for (const item of clientSeed) {
@@ -52,7 +57,9 @@ async function main() {
     });
   }
 
-  console.log(`Seeded ${customerSeed.length} customers, ${packageSeed.length} packages, ${clientSeed.length} clients, and ${paymentMethodSeed.length} payment methods.`);
+  console.log(
+    `Seeded ${customerSeed.length} customers, ${seededPackages} packages (${existingPackages} existing), ${clientSeed.length} clients, and ${paymentMethodSeed.length} payment methods.`,
+  );
 }
 
 main()
