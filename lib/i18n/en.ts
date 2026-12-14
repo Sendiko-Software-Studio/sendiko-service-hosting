@@ -113,7 +113,7 @@ export const enDictionary: Dictionary = {
     customSpecsDesc: "Discuss extra database instances or larger storage",
     chatWhatsApp: "Chat on WhatsApp ↗",
     pricingFootnote:
-      "*Total includes one-time Docker setup, monthly hosting for the selected duration, and Rp 25,000 initial DevOps support.",
+      "*Total includes one-time Docker setup and monthly hosting for the selected duration.",
     included: [
       {
         title: "Clean Docker setup",
@@ -204,7 +204,6 @@ export const enDictionary: Dictionary = {
     summaryDuration: "Duration",
     summaryDockerSetup: "Docker setup",
     summaryHostingPrefix: "Hosting",
-    summaryDevops: "Initial DevOps",
     summaryTotalDue: "Total due",
     submittingButton: "Processing order...",
     submitButton: "Confirm and place order",

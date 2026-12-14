@@ -112,7 +112,7 @@ export const idDictionary: Dictionary = {
     customSpecsDesc: "Diskusikan kapasitas database atau storage tambahan",
     chatWhatsApp: "Chat WhatsApp ↗",
     pricingFootnote:
-      "*Total sudah termasuk biaya setup Docker satu kali, langganan bulanan sesuai durasi pilihan, dan dukungan DevOps awal Rp 25.000.",
+      "*Total sudah termasuk biaya setup Docker satu kali dan langganan bulanan sesuai durasi pilihan.",
     included: [
       {
         title: "Deployment Docker rapi",
@@ -204,7 +204,6 @@ export const idDictionary: Dictionary = {
     summaryDuration: "Durasi",
     summaryDockerSetup: "Setup Docker",
     summaryHostingPrefix: "Hosting",
-    summaryDevops: "DevOps awal",
     summaryTotalDue: "Total bayar",
     submittingButton: "Memproses pesanan...",
     submitButton: "Konfirmasi dan buat pesanan",

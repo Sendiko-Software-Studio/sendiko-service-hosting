@@ -123,8 +123,7 @@ function OrderFormContent({ lang, dict }: { lang: Locale; dict: Dictionary }) {
 
   const setupFee = selectedPackage.setupPrice * 1000;
   const monthlyFee = selectedPackage.monthlyPrice * 1000 * durationMonths;
-  const devopsFee = 25000;
-  const totalAmount = setupFee + monthlyFee + devopsFee;
+  const totalAmount = setupFee + monthlyFee;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -519,10 +518,6 @@ Please confirm and proceed with deployment setup. Thank you!`;
                     {durationMonths === 1 ? common.monthShort : common.monthShort})
                   </span>
                   <strong>{formatIDR(monthlyFee)}</strong>
-                </div>
-                <div className="summary-row">
-                  <span>{order.summaryDevops}</span>
-                  <strong>{formatIDR(devopsFee)}</strong>
                 </div>
                 <div className="summary-row total">
                   <span>{order.summaryTotalDue}</span>

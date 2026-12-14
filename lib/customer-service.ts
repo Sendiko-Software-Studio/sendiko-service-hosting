@@ -235,8 +235,7 @@ export async function createOrder(data: {
   const selectedPackage = packages.find((p) => p.id === data.packageId) || packages[0];
   const setupFee = selectedPackage.setupPrice * 1000;
   const monthlyFee = selectedPackage.monthlyPrice * 1000 * duration;
-  const devopsFee = 25000; // 25K first month
-  const totalAmount = setupFee + monthlyFee + devopsFee;
+  const totalAmount = setupFee + monthlyFee;
 
   const invoiceId = generateInvoiceId();
   const invoiceNumber = generateInvoiceNumber();

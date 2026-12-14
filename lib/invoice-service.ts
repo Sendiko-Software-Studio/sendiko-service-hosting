@@ -25,7 +25,6 @@ export function buildOrderInvoiceItems(
 ): Array<{ id: string; description: string; quantity: number; unitPrice: number; total: number }> {
   const setupFee = pkg.setupPrice * 1000;
   const monthlyUnit = pkg.monthlyPrice * 1000;
-  const devopsFee = 25000;
 
   return [
     {
@@ -41,13 +40,6 @@ export function buildOrderInvoiceItems(
       quantity: durationMonths,
       unitPrice: monthlyUnit,
       total: monthlyUnit * durationMonths,
-    },
-    {
-      id: `item-${Date.now()}-3-${Math.random().toString(36).slice(2, 5)}`,
-      description: "DevOps & Maintenance Fee",
-      quantity: 1,
-      unitPrice: devopsFee,
-      total: devopsFee,
     },
   ];
 }

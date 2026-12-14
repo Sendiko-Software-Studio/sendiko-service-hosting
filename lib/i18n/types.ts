@@ -143,7 +143,6 @@ export type Dictionary = {
     summaryDuration: string;
     summaryDockerSetup: string;
     summaryHostingPrefix: string;
-    summaryDevops: string;
     summaryTotalDue: string;
     submittingButton: string;
     submitButton: string;

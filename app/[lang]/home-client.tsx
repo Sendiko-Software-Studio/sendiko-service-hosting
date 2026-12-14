@@ -458,7 +458,7 @@ export function HomeClient({
                   </thead>
                   <tbody>
                     {(activeCatalog?.plans ?? []).map((plan) => {
-                      const totalK = plan.setupK + plan.monthlyK * months + 25;
+                      const totalK = plan.setupK + plan.monthlyK * months;
                       return (
                         <tr key={plan.id}>
                           <td>{plan.resource}</td>
