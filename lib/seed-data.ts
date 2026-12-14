@@ -26,6 +26,24 @@ export type BillingRecord = {
   paymentMethod: string;
 };
 
+export type ExpenseCategory =
+  | "Electricity"
+  | "VPS"
+  | "Domain"
+  | "Internet"
+  | "Hardware"
+  | "Other";
+
+export type ExpenseRecord = {
+  id: string;
+  title: string;
+  category: ExpenseCategory;
+  amount: number;
+  date: string;
+  recurring: boolean;
+  notes?: string | null;
+};
+
 export type CustomerRecord = {
   id: string;
   name: string;

@@ -10,6 +10,8 @@ import {
   paymentMethodSeed,
   type BillingRecord,
   type ClientRecord,
+  type ExpenseCategory,
+  type ExpenseRecord,
   type InvoiceRecord,
   type OrderRecord,
   type PackageRecord,
@@ -21,6 +23,7 @@ type Section =
   | "packages"
   | "clients"
   | "billing"
+  | "expenses"
   | "invoices"
   | "orders"
   | "payment-methods";
@@ -29,6 +32,14 @@ type PackageForm = Omit<PackageRecord, "id">;
 type ClientForm = Omit<ClientRecord, "id">;
 type BillingForm = Omit<BillingRecord, "id">;
 type BillingRow = BillingRecord & { client?: { name: string } };
+type ExpenseForm = {
+  title: string;
+  category: ExpenseCategory;
+  amount: number;
+  date: string;
+  recurring: boolean;
+  notes: string;
+};
 type PaymentMethodForm = Omit<PaymentMethodRecord, "id">;
 type InvoiceItemForm = { description: string; quantity: number; unitPrice: number };
 type InvoiceForm = {
@@ -65,6 +76,22 @@ const emptyBilling: BillingForm = {
   amount: 0,
   paymentMethod: "Bank transfer",
 };
+const expenseCategories: ExpenseCategory[] = [
+  "Electricity",
+  "VPS",
+  "Domain",
+  "Internet",
+  "Hardware",
+  "Other",
+];
+const emptyExpense: ExpenseForm = {
+  title: "",
+  category: "Electricity",
+  amount: 0,
+  date: new Date().toISOString().slice(0, 10),
+  recurring: false,
+  notes: "",
+};
 const emptyPaymentMethod: PaymentMethodForm = {
   name: "",
   description: "",
@@ -89,6 +116,7 @@ const sections: { id: Section; label: string }[] = [
   { id: "packages", label: "Packages" },
   { id: "clients", label: "Clients" },
   { id: "billing", label: "Billing" },
+  { id: "expenses", label: "Expenses" },
   { id: "invoices", label: "Invoices" },
   { id: "orders", label: "Orders" },
   { id: "payment-methods", label: "Payment methods" },
@@ -108,20 +136,25 @@ export default function AdminPage({ section }: { section: Section }) {
   const [packages, setPackages] = useState<PackageRecord[]>(packageSeed);
   const [clients, setClients] = useState<ClientRecord[]>(clientSeed);
   const [billings, setBillings] = useState<BillingRow[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodRecord[]>(paymentMethodSeed);
   const [packageForm, setPackageForm] = useState<PackageForm>(emptyPackage);
   const [clientForm, setClientForm] = useState<ClientForm>(emptyClient);
   const [billingForm, setBillingForm] = useState<BillingForm>(emptyBilling);
+  const [expenseForm, setExpenseForm] = useState<ExpenseForm>(emptyExpense);
   const [invoiceForm, setInvoiceForm] = useState<InvoiceForm>(emptyInvoice);
   const [paymentMethodForm, setPaymentMethodForm] = useState<PaymentMethodForm>(emptyPaymentMethod);
   const [editingPackageId, setEditingPackageId] = useState<string | null>(null);
   const [editingClientId, setEditingClientId] = useState<string | null>(null);
   const [editingBillingId, setEditingBillingId] = useState<string | null>(null);
+  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [editingPaymentMethodId, setEditingPaymentMethodId] = useState<string | null>(null);
   const [packageSearch, setPackageSearch] = useState("");
   const [clientSearch, setClientSearch] = useState("");
+  const [expenseSearch, setExpenseSearch] = useState("");
+  const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<string>("All");
   const [orderSearch, setOrderSearch] = useState("");
   const [invoiceSearch, setInvoiceSearch] = useState("");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState<string>("All");
@@ -139,6 +172,7 @@ export default function AdminPage({ section }: { section: Section }) {
       packageResponse,
       clientResponse,
       billingResponse,
+      expenseResponse,
       orderResponse,
       invoiceResponse,
       paymentMethodResponse,
@@ -146,6 +180,7 @@ export default function AdminPage({ section }: { section: Section }) {
       fetch("/api/admin/packages"),
       fetch("/api/admin/clients"),
       fetch("/api/admin/billing"),
+      fetch("/api/admin/expenses"),
       fetch("/api/admin/orders"),
       fetch("/api/admin/invoices"),
       fetch("/api/admin/payment-methods"),
@@ -155,6 +190,7 @@ export default function AdminPage({ section }: { section: Section }) {
         packageResponse,
         clientResponse,
         billingResponse,
+        expenseResponse,
         orderResponse,
         invoiceResponse,
         paymentMethodResponse,
@@ -167,6 +203,7 @@ export default function AdminPage({ section }: { section: Section }) {
       !packageResponse.ok ||
       !clientResponse.ok ||
       !billingResponse.ok ||
+      !expenseResponse.ok ||
       !orderResponse.ok ||
       !invoiceResponse.ok ||
       !paymentMethodResponse.ok
@@ -177,6 +214,8 @@ export default function AdminPage({ section }: { section: Section }) {
     setClients((await clientResponse.json()) as ClientRecord[]);
     const billingData = (await billingResponse.json()) as BillingRow[];
     setBillings(billingData.map((item) => ({ ...item, date: item.date.slice(0, 10) })));
+    const expenseData = (await expenseResponse.json()) as ExpenseRecord[];
+    setExpenses(expenseData.map((item) => ({ ...item, date: item.date.slice(0, 10) })));
     setOrders((await orderResponse.json()) as OrderRow[]);
     setInvoices((await invoiceResponse.json()) as InvoiceRecord[]);
     setPaymentMethods((await paymentMethodResponse.json()) as PaymentMethodRecord[]);
@@ -221,6 +260,36 @@ export default function AdminPage({ section }: { section: Section }) {
       ),
     [billings, clientSearch],
   );
+
+  const visibleExpenses = useMemo(
+    () =>
+      expenses.filter((item) => {
+        const matchesSearch = `${item.title} ${item.category} ${item.date} ${item.notes ?? ""}`
+          .toLowerCase()
+          .includes(expenseSearch.toLowerCase());
+        const matchesCategory =
+          expenseCategoryFilter === "All" || item.category === expenseCategoryFilter;
+        return matchesSearch && matchesCategory;
+      }),
+    [expenses, expenseSearch, expenseCategoryFilter],
+  );
+
+  const expenseStats = useMemo(() => {
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    let total = 0;
+    let thisMonth = 0;
+    let recurringTotal = 0;
+    for (const item of expenses) {
+      total += item.amount;
+      if (item.date.startsWith(currentMonth)) {
+        thisMonth += item.amount;
+      }
+      if (item.recurring) {
+        recurringTotal += item.amount;
+      }
+    }
+    return { total, thisMonth, recurringTotal };
+  }, [expenses]);
 
   const visibleOrders = useMemo(
     () =>
@@ -405,6 +474,60 @@ export default function AdminPage({ section }: { section: Section }) {
     }
     setBillings((current) => current.filter((item) => item.id !== id));
     showNotice("Billing record removed");
+  }
+
+  async function saveExpense(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!expenseForm.title.trim() || !expenseForm.date || expenseForm.amount < 0) return;
+    try {
+      const id = editingExpenseId ?? makeId("exp");
+      const response = await fetch(
+        editingExpenseId ? `/api/admin/expenses/${id}` : "/api/admin/expenses",
+        {
+          method: editingExpenseId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...expenseForm, id }),
+        },
+      );
+      if (!response.ok) throw new Error("Unable to save expense.");
+      const saved = (await response.json()) as ExpenseRecord;
+      const row: ExpenseRecord = { ...saved, date: saved.date.slice(0, 10) };
+      setExpenses((current) =>
+        editingExpenseId
+          ? current.map((item) => (item.id === id ? row : item))
+          : [row, ...current],
+      );
+      showNotice(editingExpenseId ? "Expense updated" : "Expense added");
+    } catch (error) {
+      console.error(error);
+      showNotice("Unable to save expense");
+    }
+    setExpenseForm(emptyExpense);
+    setEditingExpenseId(null);
+  }
+
+  function editExpense(item: ExpenseRecord) {
+    setEditingExpenseId(item.id);
+    setExpenseForm({
+      title: item.title,
+      category: item.category,
+      amount: item.amount,
+      date: item.date,
+      recurring: item.recurring,
+      notes: item.notes ?? "",
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function removeExpense(id: string) {
+    if (!window.confirm("Remove this expense?")) return;
+    const response = await fetch(`/api/admin/expenses/${id}`, { method: "DELETE" });
+    if (!response.ok) {
+      showNotice("Unable to remove expense");
+      return;
+    }
+    setExpenses((current) => current.filter((item) => item.id !== id));
+    showNotice("Expense removed");
   }
 
   async function updateOrderStatus(id: string, status: OrderRecord["status"]) {
@@ -701,6 +824,11 @@ export default function AdminPage({ section }: { section: Section }) {
                   )}{" "}
                   due
                 </small>
+              </div>
+              <div className="admin-stat">
+                <span>Expenses (this month)</span>
+                <strong>{formatAmount(expenseStats.thisMonth)}</strong>
+                <small>{formatAmount(expenseStats.total)} total recorded</small>
               </div>
             </div>
 
@@ -1629,6 +1757,209 @@ export default function AdminPage({ section }: { section: Section }) {
                 <div className="empty-block">
                   <h3>No orders yet</h3>
                   <p>Orders submitted on the public checkout page will appear here.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {section === "expenses" && (
+          <div className="admin-management">
+            <div className="admin-stat-grid tabular">
+              <div className="admin-stat">
+                <span>This month</span>
+                <strong>{formatAmount(expenseStats.thisMonth)}</strong>
+                <small>Current month server costs</small>
+              </div>
+              <div className="admin-stat">
+                <span>Total expenses</span>
+                <strong>{formatAmount(expenseStats.total)}</strong>
+                <small>{expenses.length} recorded entries</small>
+              </div>
+              <div className="admin-stat">
+                <span>Recurring expenses</span>
+                <strong>{formatAmount(expenseStats.recurringTotal)}</strong>
+                <small>
+                  {expenses.filter((item) => item.recurring).length} recurring items
+                </small>
+              </div>
+            </div>
+
+            <div className="panel-sheet">
+              <div className="panel-head">
+                <div>
+                  <h2>{editingExpenseId ? "Update expense" : "Record server expense"}</h2>
+                </div>
+              </div>
+              <form className="field-grid" onSubmit={saveExpense}>
+                <label className="field-label">
+                  Description / Title
+                  <input
+                    value={expenseForm.title}
+                    onChange={(event) =>
+                      setExpenseForm({ ...expenseForm, title: event.target.value })
+                    }
+                    placeholder="e.g. PLN Token, Contabo VPS, sendiko.dev renewal"
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  Category
+                  <select
+                    value={expenseForm.category}
+                    onChange={(event) =>
+                      setExpenseForm({
+                        ...expenseForm,
+                        category: event.target.value as ExpenseCategory,
+                      })
+                    }
+                  >
+                    {expenseCategories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field-label">
+                  Amount (Rp)
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={expenseForm.amount}
+                    onChange={(event) =>
+                      setExpenseForm({ ...expenseForm, amount: Number(event.target.value) })
+                    }
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  Date
+                  <input
+                    type="date"
+                    value={expenseForm.date}
+                    onChange={(event) =>
+                      setExpenseForm({ ...expenseForm, date: event.target.value })
+                    }
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  Notes (optional)
+                  <input
+                    value={expenseForm.notes}
+                    onChange={(event) =>
+                      setExpenseForm({ ...expenseForm, notes: event.target.value })
+                    }
+                    placeholder="Provider, billing cycle, or invoice ref"
+                  />
+                </label>
+                <label className="field-check">
+                  <input
+                    type="checkbox"
+                    checked={expenseForm.recurring}
+                    onChange={(event) =>
+                      setExpenseForm({ ...expenseForm, recurring: event.target.checked })
+                    }
+                  />
+                  Recurring monthly expense
+                </label>
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                  <button className="btn-primary btn-sm" type="submit">
+                    {editingExpenseId ? "Save changes" : "Add expense"}
+                  </button>
+                  {editingExpenseId && (
+                    <button
+                      className="btn-secondary btn-sm"
+                      type="button"
+                      onClick={() => {
+                        setEditingExpenseId(null);
+                        setExpenseForm(emptyExpense);
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+
+            <div className="panel-sheet">
+              <div className="panel-head">
+                <div>
+                  <h2>Expense history ({expenses.length})</h2>
+                </div>
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                  <select
+                    className="search-input"
+                    style={{ width: "auto" }}
+                    value={expenseCategoryFilter}
+                    onChange={(event) => setExpenseCategoryFilter(event.target.value)}
+                  >
+                    <option value="All">All categories</option>
+                    {expenseCategories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="search-input"
+                    value={expenseSearch}
+                    onChange={(event) => setExpenseSearch(event.target.value)}
+                    placeholder="Search expenses..."
+                  />
+                </div>
+              </div>
+              {visibleExpenses.length ? (
+                <div className="admin-table-wrap">
+                  <table className="admin-table tabular">
+                    <thead>
+                      <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Notes</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleExpenses.map((item) => (
+                        <tr key={item.id}>
+                          <td>
+                            <strong>{item.title}</strong>
+                            {item.recurring && (
+                              <span
+                                className="status-badge status-confirmed"
+                                style={{ marginLeft: "8px" }}
+                              >
+                                Recurring
+                              </span>
+                            )}
+                          </td>
+                          <td>{item.category}</td>
+                          <td>{item.date}</td>
+                          <td className="admin-price">{formatAmount(item.amount)}</td>
+                          <td>{item.notes || "—"}</td>
+                          <td className="admin-row-actions">
+                            <button type="button" onClick={() => editExpense(item)}>
+                              Edit
+                            </button>
+                            <button type="button" onClick={() => removeExpense(item.id)}>
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="empty-block">
+                  <h3>No server expenses yet</h3>
+                  <p>Track electricity, VPS, domains, internet, or hardware costs here.</p>
                 </div>
               )}
             </div>

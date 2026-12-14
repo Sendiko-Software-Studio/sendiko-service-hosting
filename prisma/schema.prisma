@@ -159,3 +159,18 @@ model InvoiceItem {
 
   @@index([invoiceId])
 }
+
+model Expense {
+  id        String   @id
+  title     String
+  category  String
+  amount    Int
+  date      DateTime
+  recurring Boolean  @default(false)
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+  @@index([category])
+}
